@@ -99,6 +99,8 @@ def official(sources: list[str] | None = None, until: str | None = None, budget:
                     results[name] = {"status": "error", "note": state.message}
                 else:
                     results[name] = state.result()
+                    if results[name]["status"] == "error":  # reported, not raised: an error all the same, as the CLI
+                        problems.append(f"{name}: {results[name]['note']}")  # (official/run.py) counts it
             ended = "errors" if problems else "done"
         finally:
             run.close(ended)

@@ -246,6 +246,21 @@ def test_a_failing_source_is_retried_once_the_others_still_run_and_the_flow_fail
     assert (run.until, run.budget, run.closed) == (datetime(2026, 11, 22, 1, 0, tzinfo=UTC), 40, "errors")
 
 
+def test_a_source_that_reports_an_error_ends_the_run_with_errors_as_the_cli_does(official_runs, monkeypatch):
+    real_init = FakeOfficialRun.__init__
+
+    def init(self, *args, **kwargs):
+        real_init(self, *args, **kwargs)
+        self.answers["msha"] = {"status": "error", "note": "https://www.msha.gov/sitemap.xml: HTTP 404", "requests": 2,
+                                "stop_reason": "error", "details": {}}
+
+    monkeypatch.setattr(FakeOfficialRun, "__init__", init)
+    with pytest.raises(RuntimeError, match="msha: .*HTTP 404"):
+        official_flow.official(sources=["msha", "osha"])
+    [run] = official_runs
+    assert run.asked == ["msha", "osha"] and run.closed == "errors"  # not retried (nothing raised), and not "done"
+
+
 def test_the_feed_and_the_purge_follow_the_run_and_a_failing_feed_fails_it(official_runs, root, monkeypatch):
     steps = []
 
