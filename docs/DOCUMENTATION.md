@@ -611,11 +611,12 @@ Manifest 2, the first daily run, recorded 3 new files and 12 changed files. Mani
 unchanged and listed no changes. Later runs have their own sequence numbers. [Latest signed feed manifest](https://35.254.13.119/feed/official/latest.json).
 
 - **What it asks.** A probe of `www.msha.gov`, the eCFR titles the batch found new and the Federal Register's final
-  rules for titles 29 and 30 (as hints), the MSHA legacy host's held documents for at most two hours, then OSHA until
-  the deadline: its sitemap, the 500 hub pages whose links reach 98.8% of the files the project's pages link to, new
-  URLs, and a rolling re-check of the held copies, the one due longest first. Every request to OSHA and the legacy
-  host keeps the crawler's rules (robots.txt, the `Crawl-delay`, conditional requests, the stop on a sustained block),
-  under that site's own crawl lock, never the batch's.
+  rules for titles 29 and 30 (as hints), the MSHA legacy host for at most two hours (it has no sitemap: every page that
+  links a held file, so a file listed under a new name is found the day its page changes, then its held documents),
+  then OSHA until the deadline: its sitemap, the 500 hub pages whose links reach 98.8% of the files the project's pages
+  link to, new URLs, and a rolling re-check of the held copies, the one due longest first. Every request to OSHA and
+  the legacy host keeps the crawler's rules (robots.txt, the `Crawl-delay`, conditional requests, the stop on a
+  sustained block), under that site's own crawl lock, never the batch's.
 - **What it checks.** Every body is checked by its bytes before it is kept (above). A page has changed when the
   SHA-256 of its main text has, so the values Drupal changes on every request never count; a file when its SHA-256
   has. A 404 or 410 retires a URL at once, and its original is deleted from the server 30 days later unless it comes
@@ -643,7 +644,8 @@ and counts verified. Its limits:
   held copies the project needs, so the re-check is rolling: a change is found when its URL next comes round (files
   about weekly, pages about monthly), unless a hub page or the sitemap points to it sooner.
 - `www.msha.gov` refuses the cloud server (it serves an HTML page in place of its sitemap, as the watcher found): every
-  run records the refusal and never works around it, and that site's pages are not updated.
+  run records the refusal and never works around it, and that site's pages are not updated: the feed lists none of
+  them, and the dashboard's Sources page says since when the refusals have run.
 - A page that keeps navigation inside its main content changes when the navigation does: in the first of those runs,
   1 of the 66 OSHA hub pages it asked was listed as changed only because its section menu shrank.
 
