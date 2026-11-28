@@ -1,5 +1,5 @@
 """One day's run of a crawl site for the daily update of the official files: OSHA (sitemaps, hub pass, queue) and
-arlweb (queue only).
+arlweb (hub pass, queue: it has no sitemap).
 
 A run asks the site, within its deadline and its request budget, in this order:
 1. robots.txt, as the crawl reads it (crawler.py): its rules, its Crawl-delay, and a wait while it cannot be read;
@@ -118,8 +118,13 @@ PLANS = {
     # them; copy of the inventory, 2026-11-24), and the re-check needs about 1,000 files and 1,100 pages a day. The
     # budget only guards against a delay shorter than OSHA's.
     "osha": Plan(budget=5000, sitemaps=True, hubs=500),
-    # arlweb answers the VM at a 1 s delay; its 12,394 held documents, weekly, are about 1,800 requests a day.
-    "arlweb": Plan(budget=3000, share=timedelta(hours=2)),
+    # arlweb answers the VM at a 1 s delay; its 12,394 held documents, weekly, are about 1,800 requests a day. It has no
+    # sitemap, so its hub pages are what find a new file: a quarter's data files are replaced under new names and only
+    # their listing pages link the new ones (2026-11-27: twelve STATS/PART50 2026_2 zips went 404 while AETABLE.HTM,
+    # AITABLE.HTM and NARTABLE.HTM linked the 2026_3 ones), and a page comes due only a month after its check. The
+    # greedy cover takes every page that links a held file the others do not: 832 pages for 9,275 files (500 reach
+    # 96.4%; copy of the inventory, 2026-11-28), asked conditionally, about 15 minutes a day.
+    "arlweb": Plan(budget=3000, share=timedelta(hours=2), hubs=1000),
 }
 
 

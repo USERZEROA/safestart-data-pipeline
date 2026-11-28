@@ -48,7 +48,7 @@ python -m safestart_pipeline.flows run official
 | Source | What is asked | Status it can end with |
 |---|---|---|
 | `osha` (`www.osha.gov`) | robots.txt and the sitemap (3 requests); about 500 hub pages whose links reach 98.8% of the files a needed page links to; then new URLs, confirmations, URLs asked again for their return, and the rolling re-check, the URL due longest first; never a URL the not-needed rules name (below) | ok, partial, refused, unavailable, error, skipped |
-| `arlweb` (`arlweb.msha.gov`) | the re-check of its held documents, at its 1-second delay, for at most two hours | the same |
+| `arlweb` (`arlweb.msha.gov`) | no sitemap: every page that links a held file (832 hub pages, asked conditionally), so a file listed under a new name, such as the next quarter's data, is found the day its page changes; then new URLs, confirmations and the re-check of its held documents, at its 1-second delay, for at most two hours | the same |
 | `msha` (`www.msha.gov`) | robots.txt and the first sitemap, once; it refuses the server, which is recorded and never worked around, and its pages are not updated automatically (owner, 2026-11-23) | refused, unavailable, error, skipped |
 | `ecfr` (`www.govinfo.gov`) | nothing: the titles whose govinfo bulk edition the batch downloaded since the last run | ok, skipped |
 | `federal_register` | the API's final rules that amend 29 or 30 CFR, published since the last complete read | ok, partial, refused, unavailable, error |

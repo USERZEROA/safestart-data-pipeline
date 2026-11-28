@@ -343,6 +343,21 @@ def test_files_keep_their_weekly_turn_when_pages_checked_longer_ago_come_due(ben
     assert result["stop_reason"] == "request limit" and result["details"]["left"]["checks_due"] == 5
 
 
+def test_a_site_without_a_sitemap_finds_the_successor_of_a_file_gone_on_the_day_its_listing_page_changes(bench):
+    """arlweb has no sitemap. When a quarter's data file goes (404) and its listing page links the next quarter's file
+    instead, the page would come due again only a month after its last check; arlweb's daily plan asks its hub pages
+    every day (conditionally), so the run that finds the old file gone also finds its successor."""
+    baseline(bench)
+    bench.site.set("/files/a.pdf", (404, b"", {}))
+    bench.site.set("/publications", (200, page("Publications", "/files/a2.pdf", "/files/b.pdf", "/files/c.pdf"),
+                                     {**HTML, "etag": '"p2"'}))
+    bench.site.set("/files/a2.pdf", (200, pdf_bytes(305), {**PDF, "etag": '"a2"'}))
+    result = bench.run(days=7, plan=daily.PLANS["arlweb"])
+    found = bench.found(result)
+    assert ("/files/a.pdf", "gone") in found and ("/files/a2.pdf", "new") in found
+    assert not daily.PLANS["arlweb"].sitemaps and result["details"]["hubs"]["asked"] == 2
+
+
 def test_a_sustained_refusal_stops_the_run_and_retires_nothing(bench):
     links = [f"/files/f{number:02}.pdf" for number in range(45)]
     bench.site.set("/publications", (200, page("Publications", *links), HTML))
