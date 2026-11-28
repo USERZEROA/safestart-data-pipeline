@@ -555,8 +555,10 @@ def feed_card(now: datetime, page: str) -> str:
         classes = [("failed" if outcome == "error" else "unsigned" if outcome == "unsigned" else "")
                    for outcome in attempts["outcome"]]
         classes[-1] = classes[-1] or "last"
+        # A failed or unsigned attempt names its reason, so an older one that is no longer the latest still says why.
         titles = [f"{view.stamp(moment(row.attempted_at))} · {row.outcome}"
-                  + (f" · {row.changes:,} changes" if row.outcome == "published" else "")
+                  + (f" · {row.changes:,} changes" if row.outcome == "published" else
+                     f" · {plain(row.note)[:300]}" if plain(row.note) else "")
                   for row in attempts.itertuples()]
         parts.append(view.bars([int(value) for value in attempts["changes"]], titles, classes=classes,
                                label=f"Changes listed by the last {len(attempts)} publishes"))
@@ -564,12 +566,15 @@ def feed_card(now: datetime, page: str) -> str:
 
 
 def window_words(start: Any, end: Any, now: datetime) -> str:
-    """A feed window as people read it: 16:30 to 04:30 UTC, with dates when not today."""
+    """A feed window as people read it: 16:30 to 20:37 UTC within today; with both dates when it spans two days, so
+    that "2026-11-27 20:53 to 20:37" never reads as a window that ends before it begins."""
     begins, ends = moment(pd.Timestamp(start)), moment(pd.Timestamp(end))
     if begins is None or ends is None:
         return ""
     if begins == ends:
         return f"{view.clock(begins, now)} UTC (empty)"
+    if begins.date() != ends.date():
+        return f"{begins:%Y-%m-%d %H:%M} to {ends:%Y-%m-%d %H:%M} UTC"
     return f"{view.clock(begins, now)} to {view.clock(ends, now)} UTC"
 
 
@@ -1032,10 +1037,21 @@ def official_files() -> None:
                 tile(label, count(frame[name].sum(skipna=False)))
         if active.any() and frame["ended_at"].notna().any():
             st.caption(f"Completed sources confirmed {int(frame['checked'].sum()):,} unchanged.")
-        refused = [md(host) for host in frame.loc[frame["status"] == "refused", "host"]]
-        if refused:
-            st.info(f"{', '.join(refused)} refused the run's requests; refusals are recorded, never worked around.",
+        refused = frame.loc[frame["status"] == "refused"]
+        if not refused.empty:
+            # How long each host has refused: one run, or every run since a day (state/official.sqlite).
+            streaks = files(data.refusal_streaks)
+            runs = {} if streaks.problem else {row.source: row for row in streaks.frame.itertuples()}
+            hosts = []
+            for row in refused.itertuples():
+                streak = runs.get(row.source)
+                hosts.append(md(row.host) + (f" (every run since {streak.since:%Y-%m-%d}: {streak.runs:,} in a row)"
+                                             if streak is not None and streak.runs > 1 else ""))
+            st.info(f"{', '.join(hosts)} refused the run's requests; refusals are recorded, never worked around.",
                     icon=":material/info:")
+        if (frame["source"] == "msha").any():
+            st.caption("www.msha.gov is only probed: this server never re-checks its documents (owner, 2026-11-23), so "
+                       "the feed lists none of them and their copies stay as the workstation's crawl left them.")
         rows = []
         for source in frame.loc[frame["source"].notna()].itertuples():
             status = plain(source.status)

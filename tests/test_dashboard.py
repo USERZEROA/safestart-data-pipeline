@@ -394,6 +394,42 @@ def test_the_sources_page_shows_the_latest_official_run_and_the_feed(stores):
     assert '<span class="ss-dot warning" aria-hidden="true"></span>refused</span></td>' in sources
     # the whole note, never cut to the column's width
     assert 'data-label="Note"><span>https://www.msha.gov/sitemap.xml: refused, the host served an HTML page</span>' in sources
+    assert "www.msha.gov is only probed: this server never re-checks its documents" in text
+
+
+def test_a_host_refusing_run_after_run_says_since_when_and_an_older_failed_publish_keeps_its_reason(stores):
+    """www.msha.gov refuses the server every day: the Sources page says since when and that its documents are never
+    re-checked here. A failed publish that is no longer the latest still names its reason on its bar."""
+    now = datetime.now(UTC)
+    state = OfficialState(stores / "state" / "official.sqlite")
+    for day in (3, 2, 1):
+        run_id, start = f"official-{day}", now - timedelta(days=day, hours=1)
+        state.start_run(run_id, started_at=iso(start), until=iso(start + timedelta(hours=12)), trigger="flow")
+        state.start_source(run_id, "msha", host="www.msha.gov", started_at=iso(start))
+        state.end_source(run_id, "msha", ended_at=iso(start), status="refused", requests=2, stop_reason="refused",
+                         note="https://www.msha.gov/sitemap.xml: refused, the host served an HTML page")
+        state.end_run(run_id, ended_at=iso(start + timedelta(minutes=5)), stop_reason="done")
+    state.add_publish(attempted_at=iso(now - timedelta(days=3)), trigger="flow", run_id="official-3", outcome="error",
+                      note="PermissionError: [Errno 13] Permission denied: 'exports/official/manifests'")
+    state.add_publish(attempted_at=iso(now - timedelta(days=1)), trigger="flow", run_id="official-1",
+                      outcome="published", note="manifest 2")
+    state.close()
+    app = run_page("Sources")
+    since = (now - timedelta(days=3, hours=1)).strftime("%Y-%m-%d")
+    refusals = [info.value for info in app.info if "refused the run's requests" in info.value]
+    expected = (f"www.msha.gov (every run since {since}: 3 in a row) refused the run's requests; refusals are recorded,"
+                " never worked around.")
+    assert refusals == [expected]
+    assert "www.msha.gov is only probed: this server never re-checks its documents" in text_of(app)
+    assert any("· error · PermissionError: [Errno 13] Permission denied" in body for body in html_of(app))
+
+
+def test_a_feed_window_over_two_days_names_both_dates():
+    now = datetime(2026, 11, 28, 21, 40, tzinfo=UTC)
+    assert dashboard.window_words("2026-11-27T20:53:44Z", "2026-11-28T20:37:59Z", now) == (
+        "2026-11-27 20:53 to 2026-11-28 20:37 UTC")  # it read "2026-11-27 20:53 to 20:37 UTC", ending before it began
+    assert dashboard.window_words("2026-11-28T16:30:00Z", "2026-11-28T20:37:59Z", now) == "16:30 to 20:37 UTC"
+    assert dashboard.window_words("2026-11-28T20:37:59Z", "2026-11-28T20:37:59Z", now) == "20:37 UTC (empty)"
 
 
 def test_a_feed_older_than_36_hours_or_not_published_is_a_warning(stores, tmp_path_factory, monkeypatch):

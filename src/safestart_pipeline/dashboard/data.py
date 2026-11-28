@@ -625,6 +625,37 @@ def official_runs(hours: int = 48) -> Table:
     return _with_times(Table(frame), "started_at", "until", "ended_at")
 
 
+def refusal_streaks() -> Table:
+    """For each source whose newest recorded outcome is a refusal: how many of its newest outcomes in a row are
+    refusals (`runs`) and when the first of them started (`since`), from state/official.sqlite."""
+    path = _official_path()
+    if not path.exists():
+        return Table(problem="No daily run of the official files on this host yet.")
+    try:
+        db = read_only(path)
+        try:
+            rows = db.execute("select source, status, started_at from sources where ended_at is not null"
+                              " order by source, started_at desc").fetchall()
+        finally:
+            db.close()
+    except sqlite3.Error as problem:
+        return Table(problem=f"The official files' record could not be read: {_first_line(problem)}")
+    streaks: dict[str, dict] = {}
+    ended: set[str] = set()  # sources whose streak met an outcome that was not a refusal
+    for row in rows:
+        source = row["source"]
+        if source in ended:
+            continue
+        if row["status"] != "refused":
+            ended.add(source)
+            continue
+        streak = streaks.setdefault(source, {"source": source, "runs": 0, "since": None})
+        streak["runs"] += 1
+        streak["since"] = row["started_at"]
+    frame = pd.DataFrame(list(streaks.values()), columns=["source", "runs", "since"])
+    return _with_times(Table(frame), "since")
+
+
 def official_changes(limit: int = 10) -> Table:
     """The newest pages and files the latest official run found new, changed, gone, restored or moved, newest first,
     from the crawl stores it writes (refused files apart)."""
