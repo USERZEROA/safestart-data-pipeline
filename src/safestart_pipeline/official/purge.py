@@ -1,11 +1,12 @@
 """Deleting the originals of retired URLs on this host: the official flow, after its feed, and `ssp official purge`.
 
 An object (raw/<site>/objects/ab/cd/<sha256>) is deleted once every URL and every edition that references its SHA-256
-belongs to a URL retired for 30 days: one a 404 or 410 retired (gone_since) whose purge_after has passed and that no
-usable answer has restored since (a restore clears both). Anything else that references the SHA-256 keeps the object: a
-held current copy, an earlier edition of a URL still current (kept as its history), a URL moved, refused or retired more
-recently, a sitemap's body. An object nothing references (a body kept by a run that died before it recorded it, or the
-downloads of an inventory since replaced) is counted, never deleted.
+belongs to a URL retired for 30 days: one a 404 or 410 retired (gone_since) whose purge_after has passed, that still
+answers 404 or 410, and that no usable answer has restored since (a restore or a redirect clears both). Anything else
+that references the SHA-256 keeps the object: a held current copy, an earlier edition of a URL still current (kept as
+its history), a URL moved, refused or retired more recently, a sitemap's body. An object nothing references (a body
+kept by a run that died before it recorded it, or the downloads of an inventory since replaced) is counted, never
+deleted.
 
 A site is purged under its crawl lock, waited for up to LOCK_WAIT (a watcher's check holds it for under a minute), so no
 crawl keeps a new copy of the same bytes meanwhile; when another process holds it longer (a crawl), the site is skipped
@@ -41,7 +42,9 @@ SITES = ("osha", "msha", "arlweb")
 LOCK_WAIT = timedelta(minutes=10)
 EXAMPLES = 20
 # Each SHA-256 that URLs or editions reference, with how many reference it, when it is free: when every reference
-# belongs to a URL retired past its purge_after, and no sitemap's body has it.
+# belongs to a URL retired past its purge_after and still answering 404 or 410 (not_found; a store written before
+# crawler.py cleared the retirement of a URL that came back as a redirect may still hold one moved), and no sitemap's
+# body has it.
 CANDIDATES = """
 with refs as (
   select url, sha256 from urls where sha256 is not null
@@ -51,7 +54,7 @@ with refs as (
 select r.sha256, count(*) as refs, min(r.url) as url, max(u.gone_since) as gone_since, max(u.purge_after) as purge_after
 from refs r join urls u on u.url = r.url
 group by r.sha256
-having sum(u.gone_since is null or u.purge_after is null or u.purge_after > :now) = 0
+having sum(u.gone_since is null or u.purge_after is null or u.purge_after > :now or u.state != 'not_found') = 0
    and r.sha256 not in (select sha256 from sitemaps where sha256 is not null)
 order by r.sha256
 """

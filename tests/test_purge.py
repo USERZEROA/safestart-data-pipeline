@@ -64,13 +64,15 @@ def store_root(tmp_path) -> Path:
     add_url(store, f"{https}/gone-edited.pdf", digest("gone-now"), editions=(digest("gone-before"),), gone=LONG_AGO,
             state="not_found")
     add_url(store, f"{https}/moved.pdf", digest("moved"), state="redirect")  # moved, not retired
+    # Retired, then a redirect, recorded before the crawler cleared the retirement of a moved URL: moved, so kept.
+    add_url(store, f"{https}/gone-then-moved.pdf", digest("gone-then-moved"), gone=LONG_AGO, state="redirect")
     add_url(store, f"{https}/elsewhere.pdf", digest("elsewhere"), gone=LONG_AGO, state="not_found")  # not on this host
     add_url(store, f"{https}/sitemap-body.pdf", digest("sitemap"), gone=LONG_AGO, state="not_found")
     store.record_sitemap(f"{https}/sitemap.xml", parent=None, fetched_at="2026-11-17T00:00:00Z", status=200,
                          kind="urlset", entries=1, sha256=digest("sitemap"), error=None)
     store.close()
     for name in ("shared", "gone", "recent", "edited-now", "edited-before", "gone-now", "gone-before", "moved",
-                 "sitemap", "nobody"):
+                 "gone-then-moved", "sitemap", "nobody"):
         put_object(root, "osha", digest(name))
     (root / "raw" / "osha" / "objects" / "tmp").mkdir()
     (root / "raw" / "osha" / "objects" / "tmp" / "download-in-progress").write_bytes(b"...")
@@ -82,7 +84,7 @@ def present(root: Path, name: str) -> bool:
     return (root / "raw" / "osha" / "objects" / sha256[:2] / sha256[2:4] / sha256).exists()
 
 
-KEPT = ("shared", "recent", "edited-now", "edited-before", "moved", "sitemap", "nobody")
+KEPT = ("shared", "recent", "edited-now", "edited-before", "moved", "gone-then-moved", "sitemap", "nobody")
 FREED = ("gone", "gone-now", "gone-before")
 
 
@@ -198,6 +200,22 @@ def test_a_file_gone_upstream_is_deleted_30_days_later_and_one_restored_before_i
     assert not (objects / copy_of["c"][:2] / copy_of["c"][2:4] / copy_of["c"]).exists()
     assert (objects / copy_of["e"][:2] / copy_of["e"][2:4] / copy_of["e"]).exists()
     assert bench.row("/files/c.pdf")["sha256"] == copy_of["c"]  # the record of the copy stays; only the bytes go
+
+
+def test_a_file_gone_upstream_that_comes_back_as_a_redirect_is_moved_and_its_copy_kept(bench):
+    baseline(bench)
+    copy = hashlib.sha256(pdf_bytes(320)).hexdigest()
+    bench.site.set("/files/c.pdf", (404, b"", {}))
+    bench.run(days=7)
+    assert bench.row("/files/c.pdf")["gone_since"]
+    bench.site.set("/files/c.pdf", (301, b"", {"location": "/files/c-2026.pdf"}))
+    bench.run(days=7)
+    row = bench.row("/files/c.pdf")
+    assert (row["state"], row["gone_since"], row["purge_after"]) == ("redirect", None, None)
+    moment = bench.clock.now + timedelta(days=40)
+    report = purge.purge(bench.root, delete=True, sites=["example"], now=lambda: moment, sleep=bench.clock.sleep)
+    assert report["example"]["deleted"] == 0
+    assert (bench.root / "raw" / "example" / "objects" / copy[:2] / copy[2:4] / copy).exists()
 
 
 def test_ssp_official_purge_reports_unless_told_to_delete(store_root, monkeypatch, capsys):

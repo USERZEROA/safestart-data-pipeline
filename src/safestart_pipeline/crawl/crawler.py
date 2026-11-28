@@ -728,6 +728,8 @@ class Crawler:
             location, target = self.follow_redirect(url, result)
             moved_before = (row["location"] == location and row["http_status"] is not None
                             and 300 <= row["http_status"] < 400 and row["http_status"] != 304)
+            if gone:  # a retired URL that now points elsewhere is moved, no longer retired: its copy is kept (purge.py)
+                answered |= {"gone_since": None, "purge_after": None}
             self.store.update(url, state="redirect", location=location, next_check_at=iso(moment + RECHECK_GONE),
                               **answered)
             if not moved_before:
