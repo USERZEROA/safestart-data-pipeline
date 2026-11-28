@@ -364,6 +364,13 @@ def rejected_body(source: str, row: sqlite3.Row) -> dict:
             "contentType": row["content_type"], "detectedType": row["detected_type"]}
 
 
+def first_version(problem: sqlite3.OperationalError) -> bool:
+    """Whether a read failed only because the store is of the first version, without a table or column it never had.
+    Any other failure (a locked, unreadable or damaged store) is raised, so the publish fails and says why, and its
+    window waits for the next attempt instead of being published as if nothing had been found."""
+    return str(problem).startswith(("no such table", "no such column"))
+
+
 def crawl_items(root: Path, source: str, start: str, end: str) -> list[Item]:
     """A crawl store's findings in the window: its changes and the URLs it confirmed unchanged."""
     path = root / "state" / f"crawl-{source}.sqlite"
@@ -375,7 +382,9 @@ def crawl_items(root: Path, source: str, start: str, end: str) -> list[Item]:
         try:
             changes = db.execute("select * from changes where observed_at >= ? and observed_at < ? order by id",
                                  (start, end)).fetchall()
-        except sqlite3.OperationalError:  # a store of the first version, which records no changes
+        except sqlite3.OperationalError as problem:  # a store of the first version, which records no changes
+            if not first_version(problem):
+                raise
             return []
         checked = db.execute(CHECKED_SQL, {"start": start, "end": end}).fetchall()
     finally:
@@ -440,8 +449,9 @@ def cycles(root: Path, now: datetime) -> dict[str, dict | None]:
             db = read_only(path)
             try:
                 found[source] = cycle(db, now)
-            except sqlite3.OperationalError:  # a store of the first version: no re-check yet
-                pass
+            except sqlite3.OperationalError as problem:  # a store of the first version: no re-check yet
+                if not first_version(problem):
+                    raise
             finally:
                 db.close()
     return found
@@ -475,7 +485,9 @@ def settled_end(root: Path, now: datetime, start: str, run_id: str | None) -> tu
         db = read_only(path)
         try:
             newest = db.execute("select started_at, ended_at from runs order by rowid desc limit 1").fetchone()
-        except sqlite3.OperationalError:  # a store of the first version records no runs
+        except sqlite3.OperationalError as problem:  # a store of the first version records no runs
+            if not first_version(problem):
+                raise
             newest = None
         finally:
             db.close()

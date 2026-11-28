@@ -12,6 +12,7 @@ import hashlib
 import itertools
 import json
 import os
+import sqlite3
 import sys
 from dataclasses import dataclass
 from datetime import timedelta
@@ -300,6 +301,35 @@ def test_a_feed_that_cannot_be_continued_stops_publishing_and_says_why(feeds, si
     assert feeds.manifest()["sequence"] == 1
     status = feed.feed_status(feeds.root, feeds.clock.now)
     assert status["last_attempt"]["outcome"] == "error" and status["latest"]["sequence"] == 1
+
+
+def test_a_store_that_cannot_be_read_fails_the_publish_instead_of_reading_as_nothing_found(feeds, signing,
+                                                                                           monkeypatch):
+    opened = feed.read_only
+
+    class Locked:
+        """A crawl store whose changes cannot be read just now (another process holds it, or the file is damaged)."""
+
+        def __init__(self, db):
+            self.db = db
+
+        def execute(self, sql, *arguments):
+            if sql.startswith("select * from changes"):
+                raise sqlite3.OperationalError("database is locked")
+            return self.db.execute(sql, *arguments)
+
+        def close(self):
+            self.db.close()
+
+    monkeypatch.setattr(feed, "read_only",
+                        lambda path: Locked(opened(path)) if path.name == "crawl-osha.sqlite" else opened(path))
+    result = feeds.run()
+    assert result["feed"]["outcome"] == "error" and "database is locked" in result["feed"]["note"]
+    assert not (feeds.root / FOLDER / "latest.json").exists()  # nothing published: the window waits
+    monkeypatch.setattr(feed, "read_only", opened)
+    publish(feeds)
+    document = feeds.manifest()
+    assert document["sequence"] == 1 and any(entry["change"] == "new" for entry in document["entries"])
 
 
 def test_manifests_are_kept_45_days_and_the_newest_always(feeds, signing):
