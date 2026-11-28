@@ -110,14 +110,20 @@ class Publisher:
                 self._producer.poll(0.5)
         self.sent += 1
         self._producer.poll(0)
-        if self.failures:
-            raise RuntimeError(f"{len(self.failures)} event(s) were not delivered, the first: {self.failures[0]}")
+        self._raise_failures()
 
     def flush(self, timeout: float = 60.0) -> None:
         if (waiting := self._producer.flush(timeout)) > 0:
             raise RuntimeError(f"{waiting} event(s) still unacknowledged after {timeout:.0f} s")
+        self._raise_failures()
+
+    def _raise_failures(self) -> None:
+        """Raise for the deliveries that failed since the last raise, then forget them. The caller gives up that batch
+        (the watchers remember an event's id only after a flush succeeds, so it is sent again on a later check), and a
+        long-running publisher starts its next batch clean instead of failing for good on one old report."""
         if self.failures:
-            raise RuntimeError(f"{len(self.failures)} event(s) were not delivered, the first: {self.failures[0]}")
+            failures, self.failures = self.failures, []
+            raise RuntimeError(f"{len(failures)} event(s) were not delivered, the first: {failures[0]}")
 
     def _delivered(self, error: KafkaError | None, message: Message) -> None:
         if error is not None:

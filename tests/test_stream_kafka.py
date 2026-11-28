@@ -164,6 +164,18 @@ def test_flush_raises_when_an_event_was_not_delivered():
         publisher.flush()
 
 
+def test_one_failed_delivery_does_not_fail_every_later_batch():
+    producer = FakeProducer(failing=True)
+    publisher = Publisher(producer)
+    publisher.send(event())
+    with pytest.raises(RuntimeError, match="1 event"):
+        publisher.flush()
+    producer.failing = False  # the broker is back: the same long-running publisher sends the next batch
+    publisher.send(event())
+    publisher.flush()
+    assert publisher.failures == [] and publisher.sent == 2 and len(producer.sent) == 2
+
+
 def done(value=None):
     future = Future()
     future.set_result(value)
