@@ -235,7 +235,7 @@ flowchart TB
     PG --> DASH
     FEED -. hourly check .-> WATCH
     FEED -. status .-> DASH
-    GW --> SS[SafeStart<br/>planned importer]
+    GW --> SS[SafeStart importer<br/>Report mode]
 ```
 
 The batch side keeps a faithful, versioned copy of the sources and rebuilds what depends on them; the streaming side
@@ -602,13 +602,15 @@ push, and the cloud server takes a new `main` when it is stopped and started (do
 
 The official flow (`flows/official.py`, package `official/`) re-checks the crawled copies of the official pages and
 documents without the workstation, and publishes what changed for SafeStart. It runs every day at 16:30 UTC, after the
-batch and the Sunday model, and stops by 04:30 UTC, before SafeStart's planned 06:00 import; `ssp official run` starts
+batch and the Sunday model, and stops by 04:30 UTC, before SafeStart's daily import at 06:00; `ssp official run` starts
 one by hand and `ssp official status` shows the latest. [docs/OFFICIAL_FILES.md](OFFICIAL_FILES.md) has its rules
 and the feed's contract.
 
-The recording shows numbered manifests 1 through 3 with their signatures and both SHA-256 links verified locally.
-Manifest 2, the first daily run, recorded 3 new files and 12 changed files. Manifest 3 confirmed 3,904 pages
-unchanged and listed no changes. Later runs have their own sequence numbers. [Latest signed feed manifest](https://35.254.13.119/feed/official/latest.json).
+The recording shows manifests 6 through 8 with their signatures verified against the public key SafeStart pins and
+their SHA-256 links, then SafeStart's own overview on a test instance with synthetic accounts: manifest 8 verified and
+imported in Report mode, with the same publisher counts. Production SafeStart 1.2.0 recorded manifest 8 with the same
+SHA-256 on December 1, 2026 at 16:26 UTC, its first read of the feed. Manifest 2, the first daily run, had recorded 3
+new files and 12 changed files, and manifest 3 confirmed 3,904 pages unchanged. [Latest signed feed manifest](https://35.254.13.119/feed/official/latest.json).
 
 - **What it asks.** A probe of `www.msha.gov`, the eCFR titles the batch found new and the Federal Register's final
   rules for titles 29 and 30 (as hints), the MSHA legacy host for at most two hours (it has no sitemap: every page that
@@ -626,8 +628,8 @@ unchanged and listed no changes. Later runs have their own sequence numbers. [La
   on a quiet day. Each manifest is signed with Ed25519 and chained to the one before by sequence and SHA-256.
 - **Where it is served.** The server writes the manifests to `exports/official/`, keeps them 45 days, and its HTTPS
   gateway serves them read-only at `https://<server>/feed/official/`, with `latest.json`, its signature and the
-  public key; the signing key lives only in the server's `.env`. SafeStart's importer, planned in SafeStart's own
-  repository, is to take each manifest as a hint and download every file it acts on itself, from the official host.
+  public key; the signing key lives only in the server's `.env`. SafeStart's importer, released in SafeStart 1.2.0 on
+  December 1, 2026, takes each manifest as a hint and downloads every file it acts on itself, from the official host.
 - **Backfill first.** The first crawls recorded their copies without a content hash. `ssp official backfill-hashes
   <site>` examines them in the raw archive, which it only reads: of OSHA's 41,157 copies, 41,118 are usable, 30 are
   HTML pages at PDF addresses and 9 are truncated PDFs (about 46 minutes on the workstation with a cold disk cache,
@@ -773,8 +775,8 @@ escapes what it displays.
 
 ## How it feeds SafeStart
 
-SafeStart is a separate application and does not import these files yet: the pipeline hands it two flat Parquet
-files and a manifest (`ssp warehouse export`, [docs/SAFESTART_EXPORTS.md](SAFESTART_EXPORTS.md)):
+SafeStart is a separate application. It does not import the warehouse exports yet: the pipeline hands it two flat
+Parquet files and a manifest (`ssp warehouse export`, [docs/SAFESTART_EXPORTS.md](SAFESTART_EXPORTS.md)):
 
 - `mine_profiles.parquet` (92,129 mines): each mine's 12-month record and its most cited sections with their headings,
   so a crew's pre-shift assessment can open with the hazards inspectors find most at that mine;
@@ -783,9 +785,10 @@ files and a manifest (`ssp warehouse export`, [docs/SAFESTART_EXPORTS.md](SAFEST
 - `manifest.json`: row counts, file hashes and the exact source versions, so an importer can check what it loads.
 
 It also publishes the signed daily feed of the official files
-([Official files and the feed](#official-files-and-the-feed), [docs/OFFICIAL_FILES.md](OFFICIAL_FILES.md)), from
-which SafeStart's planned importer is to learn which pages and documents are new, changed, gone or confirmed current,
-without taking any file from the pipeline.
+([Official files and the feed](#official-files-and-the-feed), [docs/OFFICIAL_FILES.md](OFFICIAL_FILES.md)). Since
+SafeStart 1.2.0 (December 1, 2026), SafeStart reads it every day: it verifies each manifest with the public key it pins,
+learns which pages and documents are new, changed, gone or confirmed current, and takes no file from the pipeline. It
+runs in Report mode, recording the changes it would make, until an administrator approves applying them.
 
 ## Limits
 

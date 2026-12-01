@@ -2,8 +2,9 @@
 
 The pipeline hands SafeStart, the pre-shift hazard assessment (JSA) application, a small set of files instead of its
 warehouse: SafeStart needs no DuckDB and none of the warehouse's model, only the facts it would show a crew. This
-document is the contract for those files. SafeStart itself is unchanged and does not import these files yet; the uses
-below are what this contract is designed for.
+document is the contract for those files. SafeStart does not import these files yet; the uses below are what this
+contract is designed for. What SafeStart does read, since version 1.2.0 (December 1, 2026), is the signed feed of the
+official files ([docs/OFFICIAL_FILES.md](OFFICIAL_FILES.md)).
 
 ```bash
 python -m safestart_pipeline.warehouse build    # the warehouse (docs/ERD.md)
