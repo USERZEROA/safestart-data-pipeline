@@ -53,8 +53,10 @@ SafeStart.
 > events in about 90 minutes. Each event counts once, even after a restart. Watchers check the Federal Register and
 > the signed feed hourly, MSHA's datasets and sitemaps every six hours, and OSHA's sitemap daily. The daily
 > official-files update starts on the server at 16:30 UTC and publishes a [signed feed](https://35.254.13.119/feed/official/latest.json).
-> Manifest 2 recorded 3 new and 12 changed files. Manifest 3 checked 3,904 pages with no changes. The video's dark
-> Live view shows all seven event totals and lets you switch between historical replay and live discoveries.
+> Manifest 7 found 15 new and 9 changed files on MSHA's legacy host; manifest 8 found 2 new OSHA files, 2 changed OSHA
+> pages and 1 OSHA file gone. Since December 1, 2026, SafeStart 1.2.0 has read the feed: its first read verified
+> manifest 8 with the public key it pins, the same SHA-256 as here, and recorded what it would change in Report mode. The video's
+> dark Live view shows all seven event totals and lets you switch between historical replay and live discoveries.
 
 ## Course requirements
 
@@ -102,6 +104,7 @@ flowchart TB
     WH --> DASH["Streamlit dashboard<br/>Google Cloud, HTTPS"]
     PG --> DASH
     FEED -.-> DASH
+    FEED --> APP["SafeStart app<br/>verifies, reports"]
     WH --> EXP["SafeStart<br/>exports"]
     WH ~~~ ML
     ML ~~~ EXP
@@ -116,11 +119,12 @@ flowchart TB
     class BULK,RAW,LAKE,WH,ML,EXP batch
     class EV,K,PG stream
     class DAILY,FEED official
-    class DASH serve
+    class DASH,APP serve
 ```
 
 Gray shows the workstation crawls. In blue, Prefect runs the batch daily and the model every Sunday. Orange shows the
-stream, purple the daily official-files update, and green the dashboard. The
+stream, purple the daily official-files update, and green the dashboard and the SafeStart app, which verifies the
+signed feed every day. The
 [full diagram](docs/DOCUMENTATION.md#architecture) includes every store and flow.
 
 <p align="center">
