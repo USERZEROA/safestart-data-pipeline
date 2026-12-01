@@ -29,13 +29,13 @@
 </p>
 
 <p align="center">
-  <a href="https://cdn.jsdelivr.net/gh/USERZEROA/safestart-data-pipeline@040c348e2b6cff4d7327694fb644fc2b9808b844/docs/SafeStart-data-pipeline-video.mp4"><img
-    src="docs/images/video-thumbnail.png" width="410" alt="Video walkthrough, 8 min 48 s: click to watch"></a>
+  <a href="https://cdn.jsdelivr.net/gh/USERZEROA/safestart-data-pipeline@593119ce3a8eca94d80e6fb0e4bafb87f4ad3831/docs/SafeStart-data-pipeline-video.mp4"><img
+    src="docs/images/video-thumbnail.png" width="410" alt="Video walkthrough, 9 min 22 s: click to watch"></a>
 </p>
 
 <p align="center">
-  <b>Video walkthrough</b>, 8 min 48 s:
-  <a href="https://cdn.jsdelivr.net/gh/USERZEROA/safestart-data-pipeline@040c348e2b6cff4d7327694fb644fc2b9808b844/docs/SafeStart-data-pipeline-video.mp4">watch in the browser</a>
+  <b>Video walkthrough</b>, 9 min 22 s:
+  <a href="https://cdn.jsdelivr.net/gh/USERZEROA/safestart-data-pipeline@593119ce3a8eca94d80e6fb0e4bafb87f4ad3831/docs/SafeStart-data-pipeline-video.mp4">watch in the browser</a>
   or <a href="https://github.com/USERZEROA/safestart-data-pipeline/raw/main/docs/SafeStart-data-pipeline-video.mp4">
   download</a>
   &nbsp;·&nbsp; <b>Live dashboard</b>: <a href="https://35.254.13.119">35.254.13.119</a>, on Google Cloud
@@ -74,7 +74,7 @@ collaboration limitation.
 | Containers, CI/CD and testing (60) | [CI workflow][ci] for lint, the test suite and the Docker Compose stack |
 | Undercurrents of data engineering (60) | [Eight principles and their implementation][principles] |
 | Additional components (60) | [Five dashboard views](docs/DOCUMENTATION.md#dashboard) with warehouse and stream data |
-| Video and documentation (50) | 8 min 48 s walkthrough above and [12-page report][pdf] with a one-page summary |
+| Video and documentation (50) | 9 min 22 s walkthrough above and [12-page report][pdf] with a one-page summary |
 
 [ingestion]: docs/DOCUMENTATION.md#sources-and-ingestion
 [flow]: docs/evidence/prefect-run-2026-11-23.md

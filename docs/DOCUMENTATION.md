@@ -10,12 +10,12 @@
 [ci-badge]: https://github.com/USERZEROA/safestart-data-pipeline/actions/workflows/ci.yml/badge.svg
 [ci]: https://github.com/USERZEROA/safestart-data-pipeline/actions/workflows/ci.yml
 
-<a href="https://cdn.jsdelivr.net/gh/USERZEROA/safestart-data-pipeline@040c348e2b6cff4d7327694fb644fc2b9808b844/docs/SafeStart-data-pipeline-video.mp4"><img
-src="images/video-thumbnail.png" alt="Video walkthrough, 8 min 48 s: click to watch" width="480"></a>
+<a href="https://cdn.jsdelivr.net/gh/USERZEROA/safestart-data-pipeline@593119ce3a8eca94d80e6fb0e4bafb87f4ad3831/docs/SafeStart-data-pipeline-video.mp4"><img
+src="images/video-thumbnail.png" alt="Video walkthrough, 9 min 22 s: click to watch" width="480"></a>
 
-**Video walkthrough** (8 min 48 s): from a crew's pre-shift check in SafeStart through a real Prefect run, the
-lake, the warehouse, the risk model, the Live page, the signed official-files feed and a mine's brief.
-[Watch it in the browser](https://cdn.jsdelivr.net/gh/USERZEROA/safestart-data-pipeline@040c348e2b6cff4d7327694fb644fc2b9808b844/docs/SafeStart-data-pipeline-video.mp4),
+**Video walkthrough** (9 min 22 s): from a crew's pre-shift check in SafeStart through a real Prefect run, the
+lake, the warehouse, the risk model, the Live page, the signed official-files feed reaching SafeStart and a mine's brief.
+[Watch it in the browser](https://cdn.jsdelivr.net/gh/USERZEROA/safestart-data-pipeline@593119ce3a8eca94d80e6fb0e4bafb87f4ad3831/docs/SafeStart-data-pipeline-video.mp4),
 or [download the file][download].
 
 [download]: https://github.com/USERZEROA/safestart-data-pipeline/raw/main/docs/SafeStart-data-pipeline-video.mp4
@@ -177,7 +177,7 @@ href="#deployment">Deployment</a></td>
 </tr>
 <tr>
 <td><strong>Video and documentation</strong> (50)</td>
-<td>The walkthrough (8 min 48 s) and this document's <a href="#executive-summary">one-page executive summary</a></td>
+<td>The walkthrough (9 min 22 s) and this document's <a href="#executive-summary">one-page executive summary</a></td>
 </tr>
 </tbody>
 </table>
