@@ -1084,8 +1084,8 @@ def official_files() -> None:
                        f"{window_words(row['window_start'], row['window_end'], now)}.")
             if row["stale"]:
                 st.warning(f"The feed's newest manifest is {row['age_hours']:,.0f} hours old, more than {STALE_HOURS}: "
-                           "no daily run has published since. SafeStart's planned importer is to treat the feed as "
-                           "stale until one does.", icon=":material/warning:")
+                           "no daily run has published since. SafeStart refuses a newest manifest this old and stops "
+                           "its import until one does.", icon=":material/warning:")
         elif isinstance(row["problem"], str):
             st.warning(md(row["problem"]), icon=":material/warning:")
         if row["outcome"] in ("unsigned", "error"):
