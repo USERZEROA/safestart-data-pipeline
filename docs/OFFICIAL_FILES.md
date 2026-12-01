@@ -2,11 +2,12 @@
 
 The official files are the MSHA and OSHA web pages and documents the crawls downloaded, the eCFR titles and the
 Federal Register's rules. Every day the server asks the sites what changed since the day before, politely, and
-publishes a signed list of what it found: the feed. SafeStart's importer, planned in SafeStart's own repository and
-not built yet, is to treat that list as a hint only: to download every file it acts on again itself, from the
-official host, so that its own record of where its bytes came from never depends on this server. A forged or broken
-list can then at most cost SafeStart some wasted checks; it cannot put content into SafeStart, and only SafeStart's
-own 404 or 410 withdraws a document there.
+publishes a signed list of what it found: the feed. SafeStart's importer, released in SafeStart 1.2.0 on December 1,
+2026, treats that list as a hint only: it downloads every file it acts on again itself, from the official host, so
+that its own record of where its bytes came from never depends on this server. A forged or broken list can then at
+most cost SafeStart some wasted checks; it cannot put content into SafeStart, and only SafeStart's own 404 or 410
+withdraws a document there. SafeStart starts in Report mode: it verifies each manifest and records the changes it
+would make, and applies them only after an administrator has reviewed a reporting cycle and approved it.
 
 This document is the contract for the feed, format `safestart-official-updates/1`, and describes the daily run that
 fills it. The code is `src/safestart_pipeline/official/` (`feed.py` writes the feed, `purge.py` deletes retired
@@ -20,7 +21,7 @@ originals) and `flows/official.py`.
 | Its deadline | the first 04:30 after the start, or 15 minutes before the batch or the model when one comes first | |
 | The feed's manifest | at the end of every run that was not interrupted, even one that found nothing | `exports/official/` |
 | The purge of retired originals | after the feed | the server's own copies only |
-| SafeStart's import (planned, in SafeStart) | 06:00, inside its daily maintenance | SafeStart |
+| SafeStart's import (since SafeStart 1.2.0, December 1, 2026) | 06:00, inside its daily maintenance, and whenever an administrator asks it to check now | SafeStart |
 
 A run asks the sources in this order, the quick ones first so that OSHA's 10-second `Crawl-delay` gets the rest of the
 window: `www.msha.gov` (one probe), the eCFR titles, the Federal Register, `arlweb.msha.gov` (at most two hours), then
@@ -96,8 +97,8 @@ after a sustained block. A refusal (401, 403, 429, 451, a challenge page) is rec
 | `public-key.txt` | the Ed25519 public key: base64 of its 32 raw bytes, nothing else | 5 minutes |
 
 **Signature.** Ed25519 over the exact bytes of the JSON file; the `.sig` file holds the 64-byte signature in base64,
-without a line break. SafeStart's planned importer is to pin the public key in its own configuration, so that it trusts
-the feed by the key, not by the server it fetched it from.
+without a line break. SafeStart pins the public key in its own configuration, so that it trusts the feed by the key,
+not by the server it fetched it from.
 
 **Writing.** Each file is written as `<name>.partial` and moved into place in one step, under `state/official.lock`, in
 this order: each new manifest and its signature, then `public-key.txt` when it changed, then `latest.json` and
@@ -161,8 +162,8 @@ which it was found.
 `counts`: an object per source and `all`, each with `new`, `changed`, `gone`, `restored`, `moved`, `checked`,
 `rejected`, `hints` and `otherTypes`, every one present (zero when none).
 
-**Size.** At most 5,000 entries, 20,000 checked URLs and 2,000,000 bytes a manifest, under the 2 MiB per file that
-SafeStart's planned importer is to read. A window with more is split by time into several manifests, published together
+**Size.** At most 5,000 entries, 20,000 checked URLs and 2,000,000 bytes a manifest; SafeStart's importer refuses a
+larger one. A window with more is split by time into several manifests, published together
 in sequence; one second's findings are never split. An OSHA entry is about 494 bytes (measured over the 41,118 held
 copies), so about 3,900 entries fit a manifest: the byte limit splits a large window before the entry limit does. On a
 copy of the OSHA inventory, a backlog of 41,108 confirmed URLs became three manifests (20,000, 20,000 and 1,108 URLs;
@@ -224,7 +225,7 @@ else; Compose passes it to the orchestrator alone. It is never logged, and a key
 error whose message does not quote it. Without the key a run still records everything it finds and writes the warning
 "OFFICIAL_FEED_SIGNING_KEY is not set" (the log, `ssp official status`, the dashboard) but publishes nothing, and its
 purge deletes nothing (below); the first signed manifest then covers everything since the first run. A new key signs
-from the next manifest on; since SafeStart's importer is to pin the public key, a new key will need a SafeStart change.
+from the next manifest on; since SafeStart pins the public key, a new key needs a new SafeStart release.
 
 ## Retention and the purge of originals
 
@@ -270,8 +271,9 @@ A quiet manifest advances the feed sequence and can leave the Page changes total
 - `uv run ssp official status`: the same as JSON, with each crawl site's queue and re-check cycle.
 - Prefect Cloud: the flow's run, a task per source, the feed and the purge, each with its log; a failed source, feed or
   purge fails the run, and Prefect can notify.
-- SafeStart's planned import, in SafeStart's own repository, is to warn its administrators when the feed is more than
-  36 hours old, its signature or chain fails, or its decisions wait.
+- SafeStart's import refuses a newest manifest more than 36 hours old and stops when a signature or the chain fails;
+  its administrators' overview of official file updates then says that the import stopped, and it also lists the
+  decisions waiting.
 
 ## When something fails
 
@@ -284,7 +286,7 @@ A quiet manifest advances the feed sequence and can leave the Page changes total
 | No signing key | `unsigned` in `ssp official status` and on the dashboard; the purge a dry run | install the key; the next manifest covers everything waiting |
 | An original cannot be deleted | the purge `error`, with what it deleted and what it could not; the run fails | look at the file's permissions; the next purge tries again |
 | A file in `exports/official/manifests/` is not a manifest | `error` on every publish, nothing more published | look at it; remove or restore the file by hand |
-| The feed is older than 36 hours | the dashboard's warning (and, once built, SafeStart's) | look at the orchestrator's official runs |
+| The feed is older than 36 hours | the dashboard's warning; SafeStart stops its import and says so | look at the orchestrator's official runs |
 | A crawl holds a site's lock | the site `skipped` (after 10 minutes), its purge skipped | nothing, or stop that crawl |
 | A site's inventory was not backfilled | the site `skipped` (`not backfilled`), with how many copies lack a content hash | backfill it where its originals are and place it on the server (docs/DEPLOYMENT.md) |
 
@@ -305,7 +307,8 @@ A quiet manifest advances the feed sequence and can leave the Page changes total
   much as an OSHA rule is. It is only to start SafeStart's own eCFR check.
 - `checked` names URLs without a time: a reader knows only that each was confirmed within the manifest's window,
   normally a day.
-- A new server starts a new chain at sequence 1; SafeStart's importer is to treat that as a broken chain until told.
-- A key change will need a SafeStart change, since SafeStart's importer is to pin the public key.
+- A new server starts a new chain at sequence 1; SafeStart treats that as a broken chain and holds its import until an
+  administrator confirms the new chain.
+- A key change needs a new SafeStart release, since SafeStart pins the public key.
 - The purge deletes only the server's copies, but the bucket and the workstation never receive what the server
   downloads: an edition only the server fetched is gone once purged.
