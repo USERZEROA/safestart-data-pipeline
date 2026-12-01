@@ -68,7 +68,7 @@ CHANGES = ("new", "changed", "gone", "restored", "moved")
 COUNTED = (*CHANGES, "checked", "rejected", "hints", "otherTypes")
 MAX_ENTRIES = 5_000
 MAX_CHECKED = 20_000
-MAX_BYTES = 2_000_000  # under the 2 MiB per file SafeStart's planned importer is to read
+MAX_BYTES = 2_000_000  # SafeStart's importer refuses a larger manifest
 # What MAX_BYTES keeps for all but the lists: the header, the counts and the five sources, whose notes are cut to
 # NOTE_CHARACTERS (at most 6 bytes each once escaped), so the lists' budget always holds.
 HEADER_BYTES = 64 * 1024

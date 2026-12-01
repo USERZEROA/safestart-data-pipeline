@@ -2,7 +2,7 @@
 (official/feed.py, docs/OFFICIAL_FILES.md) becomes page_change events, one for each page or file the daily run found
 new, changed, gone, restored or moved, so the dashboard's page changes move when a daily run finds something.
 
-The check only reads the feed, as SafeStart's planned importer is to, and trusts nothing it has not verified: a
+The check only reads the feed, as SafeStart's importer does, and trusts nothing it has not verified: a
 manifest's Ed25519 signature (manifests/<n>.json.sig) against the feed's published key (public-key.txt), its sequence
 against its file name, and its previousSha256 against the manifest before it while that one is still on disk. A manifest
 that fails (no signature, a signature that does not verify, a broken chain, not a manifest at all) stops the check
