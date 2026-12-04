@@ -1,17 +1,17 @@
 # IDS 706 final project rubric check
 
-The assignment is worth 500 points and is due December 4, 2026 at 11:00 p.m. This November 26 check maps the ten scored criteria and each assignment instruction to evidence a reader can inspect. The November 23 build figures describe real sources. The quick start uses synthetic data.
+The assignment is worth 500 points and is due December 4, 2026 at 11:00 p.m. This check, updated December 4, maps the ten scored criteria and each assignment instruction to evidence a reader can inspect. The November 23 build figures describe real sources. The quick start uses synthetic data.
 
 The overall pipeline requirement is evidenced by the [architecture diagram](../DOCUMENTATION.md#architecture), the [implementation](../ARCHITECTURE.md) and the [eight engineering principles](../DOCUMENTATION.md#undercurrents-of-data-engineering). The stage contracts cover ingestion, storage, transformation, orchestration and analysis, including security and modularity.
 
-**Local verification, November 26.** Ruff passed. Of 590 pytest cases, 559 passed, 12 PostgreSQL cases skipped without a test database, and 19 deployment-script cases failed when Git Bash could not create its Windows signal pipe (error 5). Starting Git Bash by itself reproduced the error. The dashboard and markup subset had 34 passes and one PostgreSQL skip. Streamlit AppTest opened all five views on the generated sample warehouse. Browser layout, on-screen motion and hosted availability await a separate check.
+**Verification, December 4.** Ruff passed. In PowerShell all 598 pytest cases ran: 586 passed and 12 PostgreSQL cases skipped without a test database. Under Git Bash the Windows upload-script cases cannot start, because Git Bash cannot create its Windows signal pipe (error 5); PowerShell runs them. GitHub Actions CI passed on the final commit `a946cc1` on December 1. The hosted dashboard at https://35.254.13.119 answered over HTTPS with a valid certificate on December 4, and the signed feed's latest manifest, sequence 11 of December 3, verified against its pinned key.
 
 ### Repository and collaboration
 
 | Requirement · 60 points | Evidence | Status |
 |---|---|---|
 | All team members actively contribute to the shared GitHub repository | [Repository](https://github.com/USERZEROA/safestart-data-pipeline), [team roles](../../README.md#team) and [commit history](https://github.com/USERZEROA/safestart-data-pipeline/commits/main) | Evidenced for the declared one-person team. Haiwei Yu is the only author in the local main history. |
-| Multiple commits per week from multiple members, November 16 through December 4 | Local main at `de86fe9`. Run `git log de86fe9 --format="%as %aN"`. November 16–22 has 17 commits and November 23–26 has 136. | Partial. Both periods have multiple commits, all by one person. November 30–December 4 is still ahead. |
+| Multiple commits per week from multiple members, November 16 through December 4 | Main at `a946cc1`. Run `git log a946cc1 --format="%as %aN"`. November 16–22 has 17 commits, November 23–29 has 148 and November 30–December 4 has 8, 173 in all. | Partial. Every week has multiple commits, all by the declared one-person team. |
 | A clear README with project overview, setup and team roles | [Overview](../../README.md), [quick start](../../README.md#quick-start), [team](../../README.md#team) | Evidenced. |
 
 ### Data ingestion
@@ -53,7 +53,7 @@ The overall pipeline requirement is evidenced by the [architecture diagram](../D
 | Requirement · 60 points | Evidence | Status |
 |---|---|---|
 | Provide a reproducible development environment | [Lockfile](../../uv.lock), [Dockerfile](../../Dockerfile), [Compose services](../../docker-compose.yml), [sample data generator](../../src/safestart_pipeline/sample.py) | Evidenced. |
-| Implement continuous integration | [Workflow](../../.github/workflows/ci.yml) | Implemented. The lint and PostgreSQL test job precedes the Compose job. This check did not dispatch CI. |
+| Implement continuous integration | [Workflow](../../.github/workflows/ci.yml) | Implemented. The lint and PostgreSQL test job precedes the Compose job. Both passed on the final commit `a946cc1` on December 1. |
 | Test critical components and the entire system | [Component tests](../../tests/), [end-to-end job](../../.github/workflows/ci.yml), [Kafka-to-PostgreSQL smoke test](../../scripts/smoke_test.py) | Component and system coverage evidenced in the repository. The Compose job is a separate execution from local pytest. |
 
 ### Undercurrents of data engineering
@@ -67,15 +67,15 @@ The overall pipeline requirement is evidenced by the [architecture diagram](../D
 
 | Requirement · 60 points | Evidence | Status |
 |---|---|---|
-| Use at least one additional component, such as a web app, dashboard, cloud platform or Databricks | [Five Streamlit views](../../src/safestart_pipeline/dashboard/app.py), [dashboard tests](../../tests/test_dashboard.py), [Google Cloud deployment](../DEPLOYMENT.md) | Dashboard implemented. The cloud configuration and historical run are documented. |
+| Use at least one additional component, such as a web app, dashboard, cloud platform or Databricks | [Five Streamlit views](../../src/safestart_pipeline/dashboard/app.py), [dashboard tests](../../tests/test_dashboard.py), [Google Cloud deployment](../DEPLOYMENT.md) | Dashboard implemented and running on Google Cloud at https://35.254.13.119, checked over HTTPS on December 4. |
 
 ### Final video and documentation
 
 | Requirement · 50 points | Evidence | Status |
 |---|---|---|
-| Provide the complete GitHub repository and its link | [Course repository](https://github.com/USERZEROA/safestart-data-pipeline), [setup and entry points](../../README.md#quick-start) | Repository link supplied. This redesign is local pending publication by the owner. |
+| Provide the complete GitHub repository and its link | [Course repository](https://github.com/USERZEROA/safestart-data-pipeline), [setup and entry points](../../README.md#quick-start) | Repository link supplied. Main is published at `a946cc1`. |
 | Deliver concise documentation under 15 pages, including a one-page executive summary, architecture, key components and implementation | [Repository PDF](../SafeStart-data-pipeline-documentation.pdf), [documentation source](../DOCUMENTATION.md) | Verified in the PDF. All of the executive summary, including its evidence paragraph, is on page 1 of 12. Contents and architecture follow. |
-| Deliver a 5–10 minute narrative walkthrough of the pipeline and its key components | [Current walkthrough](../SafeStart-data-pipeline-video.mp4), [walkthrough synopsis](../DOCUMENTATION.md) | The current file is 485.871 s (8:06), with 1920 × 1080 video and audio. It follows a crew's pre-shift question through the pipeline. The separate re-cut is pending. |
+| Deliver a 5–10 minute narrative walkthrough of the pipeline and its key components | [Current walkthrough](../SafeStart-data-pipeline-video.mp4), [walkthrough synopsis](../DOCUMENTATION.md) | The current file is 561.7 s (9:22), with 1920 × 1080 video and audio. It follows a crew's pre-shift question through the pipeline and shows the signed feed reaching SafeStart. |
 | Review three classmates' final reports and submit comments following the December 7 release | Course peer-review assignments in Canvas, released December 7 | Pending the course release and the owner's submission of comments. |
 
 ### Local visual review on sample data
